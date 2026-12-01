@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>After Us — Nature reclaims everything</title>
+<style>
+:root{
+  --ink:#2f2a23; --ink-soft:rgba(47,42,35,.62); --ink-faint:rgba(47,42,35,.28);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua","URW Palladio L",Georgia,serif;
+  --sans:"Avenir Next","Segoe UI",Candara,"Gill Sans","Helvetica Neue",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#d9d2bf;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+#sky,#sky2{position:fixed;inset:0;background-size:cover;background-position:center}
+#sky2{opacity:0;transition:none}
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab}
+#stage.dragging{cursor:grabbing}
+#stage canvas{display:block;width:100%;height:100%}
+#paper{position:fixed;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.55;background-size:512px 512px}
+#mist{position:fixed;left:0;right:0;bottom:0;height:min(220px,30vh);pointer-events:none;z-index:4;background:linear-gradient(to top,rgba(232,222,198,.82),rgba(232,222,198,.45) 45%,rgba(232,222,198,0));transition:opacity .9s}
+body.cinematic #mist{opacity:.35}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 46%,rgba(0,0,0,0) 58%,rgba(70,52,30,.16) 100%)}
+.ui{position:fixed;z-index:5;transition:opacity .9s ease, transform .9s ease}
+body.cinematic .ui.hideable{opacity:0;pointer-events:none}
+body.cinematic .ui.hideable.top{transform:translateY(-8px)}
+body.cinematic .ui.hideable.bottom{transform:translateY(8px)}
+body.idle .ui.hideable{opacity:.5}
+#title{top:clamp(18px,3.4vh,40px);left:clamp(20px,3.2vw,48px)}
+#title h1{font-family:var(--serif);font-weight:400;font-size:clamp(22px,2.1vw,30px);letter-spacing:.42em;line-height:1}
+#title p{font-family:var(--serif);font-style:italic;font-size:clamp(13px,1.05vw,15px);color:var(--ink-soft);margin-top:.7em;letter-spacing:.02em}
+#title .rule{width:34px;height:1px;background:var(--ink-faint);margin-top:1em}
+#views{top:clamp(20px,3.6vh,42px);right:clamp(20px,3.2vw,48px);display:flex;align-items:center;gap:22px;font-size:11px;letter-spacing:.2em;text-transform:uppercase}
+.vbtn{background:none;border:0;color:var(--ink-soft);font:inherit;letter-spacing:inherit;cursor:pointer;display:flex;align-items:center;gap:8px;padding:4px 0;transition:color .3s}
+.vbtn:hover{color:var(--ink)}
+.vbtn i{width:6px;height:6px;border-radius:50%;border:1px solid currentColor;display:inline-block;transition:background .3s}
+.vbtn.on{color:var(--ink)} .vbtn.on i{background:var(--ink)}
+.sep{width:1px;height:14px;background:var(--ink-faint)}
+.ibtn{background:none;border:0;width:28px;height:28px;display:grid;place-items:center;cursor:pointer;color:var(--ink-soft);transition:color .3s;border-radius:50%}
+.ibtn:hover{color:var(--ink)}
+.ibtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.ibtn.active{color:var(--ink)}
+#deck{left:50%;bottom:clamp(18px,3.6vh,40px);transform:translateX(-50%);width:min(860px,86vw);display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:clamp(16px,2.2vw,30px)}
+body.cinematic #deck.hideable{transform:translateX(-50%) translateY(8px)}
+#year{font-family:var(--serif);text-align:right;min-width:4.2em;line-height:.9}
+#year .lbl{display:block;font-family:var(--sans);font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:.55em}
+#year .num{font-size:clamp(38px,3.6vw,52px);font-variant-numeric:lining-nums tabular-nums;letter-spacing:.01em}
+#transport{display:flex;align-items:center;gap:6px}
+#play{width:40px;height:40px;border:1px solid var(--ink-faint);transition:border-color .3s}
+#play:hover{border-color:var(--ink-soft)}
+#play svg{width:14px;height:14px;fill:currentColor;stroke:none}
+#track{position:relative;height:56px;cursor:pointer;touch-action:none}
+#track .chapter{position:absolute;left:0;top:2px;font-family:var(--serif);font-style:italic;font-size:15px;color:var(--ink);white-space:nowrap;transition:opacity .5s}
+#track .line{position:absolute;left:0;right:0;top:30px;height:1px;background:var(--ink-faint)}
+#track .fill{position:absolute;left:0;top:30px;height:1px;background:var(--ink);width:0}
+#track .tick{position:absolute;top:26px;width:1px;height:9px;background:var(--ink-faint)}
+#track .tick b{position:absolute;top:13px;left:50%;transform:translateX(-50%);font-weight:400;font-size:9.5px;letter-spacing:.12em;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+#track .tick.passed{background:var(--ink-soft)}
+#track .knob{position:absolute;top:30px;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:#efe6d2;border:1px solid var(--ink);box-shadow:0 0 0 4px rgba(239,230,210,.0);transition:box-shadow .3s}
+#track:hover .knob,#track.drag .knob{box-shadow:0 0 0 5px rgba(47,42,35,.08)}
+#mini{position:fixed;right:clamp(20px,3.2vw,48px);bottom:clamp(18px,3.6vh,40px);z-index:5;font-family:var(--serif);text-align:right;opacity:0;transition:opacity .9s;pointer-events:none}
+#mini .y{font-size:30px}
+#mini .c{font-style:italic;font-size:13px;color:var(--ink-soft)}
+body.cinematic #mini{opacity:1}
+#exitcine{position:fixed;top:clamp(20px,3.6vh,42px);right:clamp(20px,3.2vw,48px);z-index:6;opacity:0;pointer-events:none;transition:opacity .6s}
+body.cinematic #exitcine{opacity:.35;pointer-events:auto}
+body.cinematic #exitcine:hover{opacity:1}
+#hint{position:fixed;left:50%;bottom:clamp(108px,13vh,140px);transform:translateX(-50%);font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--ink-soft);z-index:5;transition:opacity 1.2s;pointer-events:none}
+#loader{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#e6dcc6;transition:opacity 1.4s ease}
+#loader.done{opacity:0;pointer-events:none}
+#loader .in{text-align:center;font-family:var(--serif)}
+#loader h2{font-weight:400;letter-spacing:.42em;font-size:22px;margin-left:.42em}
+#loader p{font-style:italic;color:var(--ink-soft);margin-top:14px;font-size:14px;min-height:1.4em}
+#loader .bar{width:140px;height:1px;background:var(--ink-faint);margin:22px auto 0;position:relative;overflow:hidden}
+#loader .bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--ink);transition:width .25s}
+@media (max-width:700px){
+  #views{left:20px;right:auto;top:auto;bottom:118px;gap:14px;font-size:10px}
+  #title h1{font-size:20px}
+  #deck{grid-template-columns:auto 1fr;width:90vw}
+  #transport{grid-row:1;grid-column:1}
+  #year{grid-row:1;grid-column:2;text-align:left}
+  #track{grid-column:1 / span 2}
+  #hint{display:none}
+}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="sky"></div><div id="sky2"></div>
+<div id="stage"></div>
+<div id="vignette"></div>
+<div id="paper"></div>
+<div id="mist"></div>
+
+<header id="title" class="ui hideable top">
+  <h1>AFTER US</h1>
+  <p>Nature reclaims everything.</p>
+  <div class="rule"></div>
+</header>
+
+<nav id="views" class="ui hideable top">
+  <button class="vbtn on" data-view="overview"><i></i>Overview</button>
+  <button class="vbtn" data-view="platform"><i></i>Platform</button>
+  <button class="vbtn" data-view="woodland"><i></i>Woodland</button>
+  <span class="sep"></span>
+  <button class="ibtn" id="reset" title="Reset view"><svg viewBox="0 0 16 16"><path d="M3 8a5 5 0 1 0 1.6-3.7"/><path d="M3 2.5v2.8h2.8"/></svg></button>
+  <button class="ibtn" id="cine" title="Cinematic mode (C)"><svg viewBox="0 0 16 16"><rect x="1.5" y="4" width="13" height="8"/><path d="M1.5 6h13M1.5 10h13"/></svg></button>
+  <button class="ibtn" id="full" title="Full screen (F)"><svg viewBox="0 0 16 16"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+</nav>
+
+<div id="hint" class="ui hideable">Drag to orbit &nbsp;·&nbsp; scroll to look closer</div>
+
+<section id="deck" class="ui hideable bottom">
+  <div id="transport">
+    <button class="ibtn" id="play" title="Play / pause (Space)"><svg viewBox="0 0 14 14" id="playicon"><path d="M3 1.5v11l9-5.5z"/></svg></button>
+    <button class="ibtn" id="restart" title="Restart"><svg viewBox="0 0 16 16"><path d="M4 3v10"/><path d="M13 3.2 6.5 8l6.5 4.8z"/></svg></button>
+  </div>
+  <div id="year"><span class="lbl">Year</span><span class="num">0</span></div>
+  <div id="track">
+    <div class="chapter">The Departure</div>
+    <div class="line"></div><div class="fill"></div>
+    <div class="knob"></div>
+  </div>
+</section>
+
+<div id="mini"><div class="y">0</div><div class="c">The Departure</div></div>
+<button class="ibtn" id="exitcine" title="Exit cinematic mode"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+
+<div id="loader"><div class="in"><h2>AFTER US</h2><p id="loadmsg">Preparing the paints…</p><div class="bar"><i id="loadbar"></i></div></div></div>
+
+<script type="module">
