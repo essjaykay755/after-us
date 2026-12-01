@@ -51,6 +51,8 @@ The timeline is deterministic and reversible: scrubbing to any year always gives
 sh build.sh
 ```
 
+`og-image.jpg` is the 1200×630 social preview (Year 0 and Year 100 split down the middle), rendered from the scene itself. The Open Graph tags in `src/00-head.html` point at it; set them to an absolute URL once the page is hosted, because most link-preview crawlers ignore relative paths.
+
 `build.sh` joins `src/00-head.html`, every `src/*.js` file in name order, and `src/99-tail.html` into one self-contained `index.html`. All the JS parts share a single module scope, so a part can use anything defined in an earlier one.
 
 | File | Contents |
